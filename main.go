@@ -5,9 +5,11 @@ package main
 import (
 	"fmt"
 	"html"
+	"io"
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -30,6 +32,27 @@ func main() {
 <h1>%s</h1><p>Commit <code>%s</code></p><p>Signed in as %s</p><p>Running since %s</p></html>
 `, html.EscapeString(message), html.EscapeString(os.Getenv("COMMIT")), html.EscapeString(who), started.UTC().Format(time.RFC3339))
 	})
+	go askModel()
 	log.Println("listening on :8080, commit", os.Getenv("COMMIT"))
 	log.Fatal(http.ListenAndServe(":8080", nil))
+}
+
+// askModel asks a model one question and writes the answer to the log.
+func askModel() {
+	req, err := http.NewRequest("POST", os.Getenv("MODEL_URL")+"/v1/messages", strings.NewReader(`{"model":"claude-haiku-5-5","max_tokens":20,"messages":[{"role":"user","content":"Say hello."}]}`))
+	if err != nil {
+		log.Println("model:", err)
+		return
+	}
+	req.Header.Set("content-type", "application/json")
+	req.Header.Set("anthropic-version", "2023-06-01")
+	req.Header.Set("x-api-key", os.Getenv("MODEL_KEY"))
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		log.Println("model:", err)
+		return
+	}
+	defer res.Body.Close()
+	body, _ := io.ReadAll(res.Body)
+	log.Println("model:", res.StatusCode, string(body))
 }

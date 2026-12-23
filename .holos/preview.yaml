@@ -1,9 +1,11 @@
 # What a preview of a pull request runs.
 apiVersion: capabilities.holos.run/v1alpha1
 kind: Recipe
+modelAccess: [{name: claude, modelProvider: anthropic}]
 workloads:
   - name: web
     port: 8080
+    connections: [{name: model, from: {kind: ModelAccess, name: claude}}]
     containers:
       - name: web
         image:
@@ -12,6 +14,9 @@ workloads:
           commit: ghcr.io/holos-run/preview-test
         cpu: 100m
         memory: 64Mi
+        env:
+          - {name: MODEL_URL, valueFrom: {connection: {name: model, key: url}}}
+          - {name: MODEL_KEY, valueFrom: {connection: {name: model, key: api-key}}}
     readiness:
       http: {path: /healthz, port: 8080}
       timeout: 2m
