@@ -12,6 +12,10 @@ workloads:
           commit: ghcr.io/holos-run/preview-test
         cpu: 100m
         memory: 64Mi
+        env:
+          - name: PASSWORD
+            valueFrom:
+              secretKeyRef: {name: app, key: password}
     readiness:
       http: {path: /healthz, port: 8080}
       timeout: 2m
