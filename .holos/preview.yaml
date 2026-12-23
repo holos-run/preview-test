@@ -3,6 +3,7 @@ apiVersion: capabilities.holos.run/v1alpha1
 kind: Recipe
 # What previews with the same migrations share.
 shared:
+  pullRequest: 11
   # The workflow sets the label run.holos.capabilities.schema of this image to the
   # number of the newest migration and a digest of all of them.
   version: {commit: ghcr.io/holos-run/preview-test}
