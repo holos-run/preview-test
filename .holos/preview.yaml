@@ -1,4 +1,6 @@
 # What a preview of a pull request runs.
+apiVersion: capabilities.holos.run/v1alpha1
+kind: Recipe
 workloads:
   - name: web
     port: 8080
