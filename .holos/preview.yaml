@@ -1,6 +1,39 @@
 # What a preview of a pull request runs.
 apiVersion: capabilities.holos.run/v1alpha1
 kind: Recipe
+# What previews with the same migrations share.
+shared:
+  # The workflow sets the label run.holos.capabilities.schema of this image to the
+  # number of the newest migration and a digest of all of them.
+  version: {commit: ghcr.io/holos-run/preview-test}
+  databases:
+    - {name: db, version: "18", size: 1Gi}
+  workloads:
+    - name: setup
+      containers:
+        - name: setup
+          image: {commit: ghcr.io/holos-run/preview-test}
+          args: [migrate]
+          cpu: 100m
+          memory: 64Mi
+          env:
+            - {name: DATABASE_URL, valueFrom: {connection: {name: db, key: uri}}}
+            - {name: DATABASE_CA, valueFrom: {connection: {name: db, key: ca.crt}}}
+      connections: [{name: db, from: {kind: Database, name: db}, login: admin}]
+      readiness:
+        log: {container: setup, pattern: migrations are done}
+        timeout: 5m
+    - name: worker
+      containers:
+        - name: worker
+          image: {commit: ghcr.io/holos-run/preview-test}
+          args: [worker]
+          cpu: 100m
+          memory: 64Mi
+          env:
+            - {name: DATABASE_URL, valueFrom: {connection: {name: db, key: uri}}}
+            - {name: DATABASE_CA, valueFrom: {connection: {name: db, key: ca.crt}}}
+      connections: [{name: db, from: {kind: Database, name: db}}]
 workloads:
   - name: web
     port: 8080
@@ -12,6 +45,10 @@ workloads:
           commit: ghcr.io/holos-run/preview-test
         cpu: 100m
         memory: 64Mi
+        env:
+          - {name: DATABASE_URL, valueFrom: {connection: {name: db, key: uri}}}
+          - {name: DATABASE_CA, valueFrom: {connection: {name: db, key: ca.crt}}}
+    connections: [{name: db, from: {kind: Database, name: db}}]
     readiness:
       http: {path: /healthz, port: 8080}
       timeout: 2m

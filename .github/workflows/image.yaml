@@ -29,6 +29,10 @@ jobs:
       - name: Build and push
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY}:sha-${COMMIT}"
-          docker build --build-arg "COMMIT=${COMMIT}" \
+          # The version of the data: the number of the newest migration, and a digest of
+          # all of them, since an edited migration keeps its number.
+          newest="$(ls migrations | sort | tail -1)"
+          schema="${newest%%_*}.$(cat migrations/* | sha256sum | cut -c1-16)"
+          docker build --label "run.holos.capabilities.schema=${schema}" --build-arg "COMMIT=${COMMIT}" \
             --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -t "$image" .
           docker push "$image"
