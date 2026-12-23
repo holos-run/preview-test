@@ -51,7 +51,7 @@ func main() {
 	if len(os.Args) > 1 {
 		mode = os.Args[1]
 	}
-	log.Println(mode, "of commit", os.Getenv("COMMIT"))
+	log.Println("changed", mode, "of commit", os.Getenv("COMMIT"))
 	switch mode {
 	case "migrate":
 		if err := migrate(ctx); err != nil {
