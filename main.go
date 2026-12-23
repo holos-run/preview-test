@@ -12,7 +12,7 @@ import (
 )
 
 // message is what a pull request changes to see its change in the preview.
-const message = "Milestone, first push."
+const message = "Milestone, second push."
 
 func main() {
 	started := time.Now()
