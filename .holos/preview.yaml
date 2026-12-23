@@ -3,7 +3,7 @@ apiVersion: capabilities.holos.run/v1alpha1
 kind: Recipe
 workloads:
   - name: web
-    port: web
+    port: 8080
     containers:
       - name: web
         image:
