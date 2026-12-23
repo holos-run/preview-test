@@ -1,6 +1,9 @@
 FROM golang:1.26 AS build
 WORKDIR /src
-COPY go.mod main.go ./
+COPY go.mod go.sum ./
+RUN go mod download
+COPY main.go ./
+COPY migrations migrations
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /app .
 
 FROM gcr.io/distroless/static-debian12:nonroot
