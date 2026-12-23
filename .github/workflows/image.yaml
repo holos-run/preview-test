@@ -1,0 +1,34 @@
+name: Preview image
+
+# Builds the image of a pull request's newest commit, which its preview runs:
+# ghcr.io/holos-run/preview-test:sha-<the commit's full ID>.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    # A pull request from a fork gets no token that can push.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      # Not github.sha, which is a merge commit in a pull request.
+      COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - name: Log in
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY}:sha-${COMMIT}"
+          docker build --build-arg "COMMIT=${COMMIT}" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -t "$image" .
+          docker push "$image"

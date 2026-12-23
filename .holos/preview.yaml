@@ -1,0 +1,17 @@
+# What a preview of a pull request runs.
+workloads:
+  - name: web
+    port: 8080
+    containers:
+      - name: web
+        image:
+          # The image that was built from the commit: this one with the tag
+          # sha-<the commit's full ID>.
+          commit: ghcr.io/holos-run/preview-test
+        cpu: 100m
+        memory: 64Mi
+    readiness:
+      http: {path: /healthz, port: 8080}
+      timeout: 2m
+# The workload whose URL is the preview's.
+open: web
