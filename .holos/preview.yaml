@@ -6,14 +6,30 @@ workloads:
     port: 8080
     containers:
       - name: web
-        image:
-          # The image that was built from the commit: this one with the tag
-          # sha-<the commit's full ID>.
-          commit: ghcr.io/holos-run/preview-test
+        image: {commit: ghcr.io/holos-run/preview-test}
         cpu: 100m
         memory: 64Mi
+        env:
+          - {name: API, valueFrom: {connection: {name: api, key: host}}}
+          - {name: TOKEN, valueFrom: {secret: {name: api, key: token}}}
     readiness:
       http: {path: /healthz, port: 8080}
       timeout: 2m
-# The workload whose URL is the preview's.
+    connections: [{name: api, from: {kind: Workload, name: api}}]
+    secrets: [{name: api, workload: api}]
+  - name: api
+    port: 8080
+    generated: [token]
+    containers:
+      - name: api
+        image: {commit: ghcr.io/holos-run/preview-test}
+        cpu: 100m
+        memory: 64Mi
+  # Nobody reaches it, so it runs only while web is used.
+  - name: jobs
+    containers:
+      - name: jobs
+        image: {commit: ghcr.io/holos-run/preview-test}
+        cpu: 100m
+        memory: 64Mi
 open: web
