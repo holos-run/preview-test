@@ -1,0 +1,55 @@
+name: Production image
+
+# Builds an image for a test of the platform's check of production. Each kind says how
+# the image tells where it came from:
+#   proof      a build proof of GitHub
+#   signature  a signature of cosign with no key
+#   nothing    neither
+#   old        a build proof, and a base with flaws that have a fix
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        type: choice
+        options: [proof, signature, nothing, old]
+
+permissions: {}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      KIND: ${{ inputs.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        id: push
+        run: |
+          base=good
+          if [ "$KIND" = old ]; then base=old; fi
+          tag="$IMAGE:production-$KIND-${GITHUB_RUN_ID}"
+          docker build -f production/Dockerfile --build-arg "BASE=$base" --build-arg "KIND=$KIND-${GITHUB_RUN_ID}" -t "$tag" .
+          docker push "$tag"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$tag" | cut -d@ -f2)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "$KIND: $IMAGE@$digest" >> "$GITHUB_STEP_SUMMARY"
+          echo "$IMAGE@$digest"
+      - if: inputs.kind == 'proof' || inputs.kind == 'old'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+      - if: inputs.kind == 'signature'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - if: inputs.kind == 'signature'
+        run: cosign sign --yes "$IMAGE@${{ steps.push.outputs.digest }}"
