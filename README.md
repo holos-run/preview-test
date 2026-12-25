@@ -14,3 +14,5 @@ The previews share a database for each version of the schema (`shared` in
 in the image's label. The page shows which database a preview has, as whom it is
 signed in there, and what the database answers when the preview tries to change the
 schema.
+
+The check of production looks at pull requests here too.
