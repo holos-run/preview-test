@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: signature
+  annotations:
+    holos.run/image-source: ghcr.io/holos-run/preview-test
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: signature
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: signature
+    spec:
+      containers:
+        - name: web
+          image: quay.marina.bank.internal/hello-two/hello-two@sha256:878bd6bbe47724a66ca675ee01db9ab7e571b139b6f191fd8763539102072029

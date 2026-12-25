@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proof
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: proof
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: proof
+    spec:
+      containers:
+        - name: web
+          image: quay.marina.bank.internal/hello-two/hello-two@sha256:18255250b2458d2fd78d18e1f738e1f130f311e5ed8c061b225761510d5d9563
